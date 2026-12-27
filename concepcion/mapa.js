@@ -72,7 +72,9 @@ const rotulos = async () => {
 };
 // en la vista general van los g; en el viaje, uno solo: el mas cercano al carro
 const cabe = l => { l.w ||= l.p.getElement().offsetWidth; const x = mapa.project(l.c).x; return l.lado === "left" ? x > -15 && x + 21 + l.w < innerWidth : x < innerWidth + 15 && x - 21 - l.w > 0; };
-const verCalles = (k, s) => { let mejor = null, d = 330; if (k && k !== "todo") for (const l of letreros) { if (l.g || l.m[k] == null) continue; const x = Math.abs(l.m[k] - s - 90); if (x < d && cabe(l)) { d = x; mejor = l; } } letreros.forEach(l => ver(l.p, k === "todo" ? l.g : l === mejor)); };
+const cartel = (e => { e.className = "capa-pin fuera"; e.innerHTML = '<div class="calle"></div>'; return new maplibregl.Marker({ element: e, anchor: "top", offset: [0, 14] }).setLngLat(D.centro).addTo(mapa); })(document.createElement("div"));
+const rotula = (c, t) => { cartel.setLngLat(c).getElement().firstChild.textContent = t; ver(cartel, true); }; // al tocar un paso de la lista
+const verCalles = (k, s) => { ver(cartel, false); let mejor = null, d = 330; if (k && k !== "todo") for (const l of letreros) { if (l.g || l.m[k] == null) continue; const x = Math.abs(l.m[k] - s - 90); if (x < d && cabe(l)) { d = x; mejor = l; } } letreros.forEach(l => ver(l.p, k === "todo" ? l.g : l === mejor)); };
 const ver = (p, v) => p.getElement().classList.toggle("fuera", !v); // MapLibre maneja la opacidad del elemento: se oculta con clase
 const verPines = v => { for (const p of [...Object.values(pines), meta]) { ver(p, v); } };
 
@@ -132,7 +134,7 @@ async function viaja(k) {
 document.addEventListener("visibilitychange", () => { if (document.hidden) voz.pause(); else if (estado === "viaje" && voz.currentTime > 0 && !voz.ended) voz.play().catch(() => {}); });
 async function llega(k) {
   const yo = ++turno; const r = R[k]; estado = "fin"; calla(); verCalles(null); src("viva", linea(r.pts)); src("carro", VACIO); src("guia", VACIO); $("#aviso").dataset.k = ""; verPines(false);
-  $("#pasos").innerHTML = ""; $("#pasos").hidden = true; $("#verpasos").hidden = false; $("#verpasos").textContent = "Ver los pasos"; r.pasos.forEach(p => { const li = document.createElement("li"); li.innerHTML = `<button>${`<i>${ico(p[1])}</i>`}<span>${p[2]}<small>${p[3]}</small></span></button>`; li.firstChild.onclick = () => { mapa.flyTo({ center: en(r, p[0]), zoom: 16.6, pitch: 45, bearing: rumbo(en(r, p[0] - 60), en(r, p[0] + 60)), padding: { top: 90, bottom: $("#hoja").offsetHeight, left: 0, right: 0 }, duration: 1600, essential: true }); mapa.once("moveend", () => estado === "fin" && yo === turno && verCalles(k, p[0] - 60)); }; $("#pasos").append(li); });
+  $("#pasos").innerHTML = ""; $("#pasos").hidden = true; $("#verpasos").hidden = false; $("#verpasos").textContent = "Ver los pasos"; r.pasos.forEach(p => { const li = document.createElement("li"); li.innerHTML = `<button>${`<i>${ico(p[1])}</i>`}<span>${p[2]}<small>${p[3]}</small></span></button>`; li.firstChild.onclick = () => { mapa.flyTo({ center: en(r, p[0]), zoom: 16.6, pitch: 45, bearing: rumbo(en(r, p[0] - 60), en(r, p[0] + 60)), padding: { top: 90, bottom: $("#hoja").offsetHeight, left: 0, right: 0 }, duration: 1600, essential: true }); mapa.once("moveend", () => estado === "fin" && yo === turno && rotula(en(r, p[0]), p[2])); }; $("#pasos").append(li); });
   $("#repetir").hidden = false; hoja("fin"); await lotes(yo, 1500);
 }
 async function zambulle() { const yo = ++turno; calla(); verCalles(null); elegida = null; estado = "fin"; src("viva", VACIO); src("carro", VACIO); src("guia", VACIO); rutasVisibles(1); verPines(false); $("#pasos").hidden = $("#verpasos").hidden = $("#repetir").hidden = true; hoja("fin"); await lotes(yo, 2300); }
