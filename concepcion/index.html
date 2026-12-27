@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cómo llegar a los Lotes en Concepción</title>
+<meta name="description" content="Mira el camino desde la plaza de Concepción o el grifo Primax de la Carretera Central hasta los lotes.">
+<meta name="theme-color" content="#380A20">
+<link rel="canonical" href="https://bryamsvl.github.io/como-llegar/concepcion/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:site_name" content="Qué Buen Lote">
+<meta property="og:url" content="https://bryamsvl.github.io/como-llegar/concepcion/">
+<meta property="og:title" content="¿Cómo llego a mi lote? Lotes en Concepción, desde S/ 12,000">
+<meta property="og:description" content="Toca de dónde vienes y mira el camino hasta los lotes, con voz.">
+<meta property="og:image" content="https://bryamsvl.github.io/como-llegar/concepcion/img/tarjeta.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Los lotes en Concepción vistos desde arriba">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+<link rel="preload" href="img/inicio.webp" as="image">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="mapa" role="application" aria-label="Mapa satelital con el camino a los lotes"></div>
+<div id="velo"></div>
+<header id="cab"><img src="img/logo.webp" alt="Qué Buen Lote"><div><b>Lotes en Concepción</b><span>Concepción, Junín</span></div></header>
+<div id="aviso" aria-live="polite"><i id="flecha"></i><div><b id="av1"></b><span id="av2"></span></div></div>
+<button id="volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Ver todo el mapa</button>
+<main id="hoja">
+  <section id="h-inicio"><h1>¿Desde dónde vienes?</h1><div id="opciones"></div><button id="directo" class="linea">Ir directo a los lotes</button></section>
+  <section id="h-viaje" hidden><div id="barra"><i></i></div><div id="desde"></div><div class="fila"><button id="sonido" class="linea"></button><button id="saltar" class="linea">Saltar al final</button></div></section>
+  <section id="h-fin" hidden><h1>Aquí están los lotes</h1><p id="precio">100 m² desde <strong>S/ 12,000</strong></p><p class="chico">Proyecto inscrito en Registros Públicos,<br>con áreas verdes y ¡listo para construir!</p><ol id="pasos" hidden></ol><div class="fila"><button id="verpasos" class="linea">Ver los pasos</button><button id="repetir" class="linea">Repetir</button><button id="foto" class="linea">Foto real</button></div></section>
+  <nav><a id="llevame" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M21 3L3 10.5l7.5 3L13.500 21z"/></svg>Llévame</a><button id="compartir"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Compartir</button></nav>
+</main>
+<div id="visor" hidden><img alt=""><p></p><button aria-label="Cerrar">✕</button></div>
+<script src="datos.js"></script><script src="botones.js"></script><script src="vendor/maplibre-gl.js"></script><script src="mapa.js"></script>
+</body></html>
