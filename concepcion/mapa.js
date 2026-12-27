@@ -60,6 +60,16 @@ const pines = {}; for (const k of Object.keys(R)) pines[k] = pin(D.lugares[k], R
 const meta = pin(D.centro, "LOS LOTES<small>Toca para acercarte</small>", "meta", () => estado === "viaje" || zambulle());
 // letreros de las calles, siempre derechos y al costado del camino
 const letreros = D.calles.map(l => { const e = document.createElement("div"); e.className = "capa-pin fuera"; e.innerHTML = `<div class="calle${l.g ? " lejos" : ""}">${l.t}</div>`; return { ...l, p: new maplibregl.Marker({ element: e, anchor: l.lado, offset: l.lado === "top" ? [0, 12] : [l.lado === "left" ? 15 : -15, 0] }).setLngLat(l.c).addTo(mapa) }; });
+// nombres de las calles que se cruzan, echados sobre la calle (imagen propia: MapLibre pediría una fuente de internet)
+const rotulos = async () => {
+  try { await document.fonts.load("800 20px Poppins"); } catch { }
+  const q = 3; for (const t of new Set((D.cruces ||= []).map(c => c.t))) {
+    const c = document.createElement("canvas"), x = c.getContext("2d"), f = `800 ${15 * q}px Poppins, sans-serif`; x.font = f; c.width = Math.ceil(x.measureText(t).width) + 12 * q; c.height = 24 * q;
+    Object.assign(x, { font: f, textBaseline: "middle", lineJoin: "round", strokeStyle: "#1c0410", lineWidth: 5 * q, fillStyle: "#fff" }); x.strokeText(t, 6 * q, 12.5 * q); x.fillText(t, 6 * q, 12.5 * q); mapa.addImage(t, x.getImageData(0, 0, c.width, c.height), { pixelRatio: q });
+  }
+  mapa.addSource("cruces", { type: "geojson", data: varios(D.cruces.map(c => ({ ...linea(c.c), properties: { t: c.t } }))) });
+  mapa.addLayer({ id: "cruces", type: "symbol", source: "cruces", minzoom: 14.8, layout: { "symbol-placement": "line-center", "icon-image": ["get", "t"], "icon-rotation-alignment": "map", "icon-pitch-alignment": "viewport", "icon-keep-upright": true, "icon-padding": 3 } }, "r-halo");
+};
 // en la vista general van los g; en el viaje, uno solo: el mas cercano al carro
 const cabe = l => { l.w ||= l.p.getElement().offsetWidth; const x = mapa.project(l.c).x; return l.lado === "left" ? x > -15 && x + 21 + l.w < innerWidth : x < innerWidth + 15 && x - 21 - l.w > 0; };
 const verCalles = (k, s) => { let mejor = null, d = 330; if (k && k !== "todo") for (const l of letreros) { if (l.g || l.m[k] == null) continue; const x = Math.abs(l.m[k] - s - 90); if (x < d && cabe(l)) { d = x; mejor = l; } } letreros.forEach(l => ver(l.p, k === "todo" ? l.g : l === mejor)); };
@@ -122,7 +132,7 @@ async function viaja(k) {
 document.addEventListener("visibilitychange", () => { if (document.hidden) voz.pause(); else if (estado === "viaje" && voz.currentTime > 0 && !voz.ended) voz.play().catch(() => {}); });
 async function llega(k) {
   const yo = ++turno; const r = R[k]; estado = "fin"; calla(); verCalles(null); src("viva", linea(r.pts)); src("carro", VACIO); src("guia", VACIO); $("#aviso").dataset.k = ""; verPines(false);
-  $("#pasos").innerHTML = ""; $("#pasos").hidden = true; $("#verpasos").hidden = false; $("#verpasos").textContent = "Ver los pasos"; r.pasos.forEach(p => { const li = document.createElement("li"); li.innerHTML = `<button>${`<i>${ico(p[1])}</i>`}<span>${p[2]}<small>${p[3]}</small></span></button>`; li.firstChild.onclick = () => { mapa.flyTo({ center: en(r, p[0]), zoom: 16.6, pitch: 45, bearing: rumbo(en(r, p[0] - 60), en(r, p[0] + 60)), padding: { top: 90, bottom: $("#hoja").offsetHeight, left: 0, right: 0 }, duration: 1600, essential: true }); }; $("#pasos").append(li); });
+  $("#pasos").innerHTML = ""; $("#pasos").hidden = true; $("#verpasos").hidden = false; $("#verpasos").textContent = "Ver los pasos"; r.pasos.forEach(p => { const li = document.createElement("li"); li.innerHTML = `<button>${`<i>${ico(p[1])}</i>`}<span>${p[2]}<small>${p[3]}</small></span></button>`; li.firstChild.onclick = () => { mapa.flyTo({ center: en(r, p[0]), zoom: 16.6, pitch: 45, bearing: rumbo(en(r, p[0] - 60), en(r, p[0] + 60)), padding: { top: 90, bottom: $("#hoja").offsetHeight, left: 0, right: 0 }, duration: 1600, essential: true }); mapa.once("moveend", () => estado === "fin" && yo === turno && verCalles(k, p[0] - 60)); }; $("#pasos").append(li); });
   $("#repetir").hidden = false; hoja("fin"); await lotes(yo, 1500);
 }
 async function zambulle() { const yo = ++turno; calla(); verCalles(null); elegida = null; estado = "fin"; src("viva", VACIO); src("carro", VACIO); src("guia", VACIO); rutasVisibles(1); verPines(false); $("#pasos").hidden = $("#verpasos").hidden = $("#repetir").hidden = true; hoja("fin"); await lotes(yo, 2300); }
@@ -143,7 +153,7 @@ $("#foto").onclick = () => { $("#visor").hidden = false; $("#visor img").src = d
 mapa.on("click", "l-rell", () => estado === "inicio" && zambulle());
 const cr = document.createElement("div"); cr.id = "credito"; cr.innerHTML = 'Imágenes © Esri, Maxar · Calles © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'; cuerpo.append(cr);
 const arranca = () => { if (listo) return; listo = true; $("#velo").style.opacity = 0; window.IR = k => k === "directo" ? zambulle() : viaja(k); if (window.PEDIDO) IR(window.PEDIDO); else inicio(true); document.querySelectorAll(".espera").forEach(b => b.classList.remove("espera")); setTimeout(() => { if (!document.querySelector("#au-plaza") && !navigator.connection?.saveData) for (const k in R) fetch(`voz/${k}.mp3`).catch(() => {}); }, 2500); }; // las voces se bajan de fondo
-mapa.on("load", arranca); setTimeout(() => mapa.isStyleLoaded() && arranca(), 5000);
+mapa.on("load", () => { arranca(); rotulos(); }); setTimeout(() => mapa.isStyleLoaded() && arranca(), 5000);
 addEventListener("resize", () => { mapa.resize(); if (estado === "inicio" && listo) { const c = todo(); mapa.jumpTo({ center: c.center, zoom: c.zoom, padding: sinPad }); } hoja(estado); });
 hoja("inicio"); window.__m = { mapa, voz,  viaja, zambulle, inicio, llega, estado: () => estado };
 })();
